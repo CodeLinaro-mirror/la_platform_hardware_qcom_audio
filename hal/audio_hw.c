@@ -4569,6 +4569,15 @@ int start_output_stream(struct stream_out *out)
                 goto error_open;
         }
 
+        if (errno == EOPNOTSUPP && !is_compress_ready(out->compr)) {
+            ALOGE("%s: compress_open failed errno:%d\n", __func__, errno);
+            compress_close(out->compr);
+            out->compr = NULL;
+            out->card_status = CARD_STATUS_OFFLINE;   // stream-scoped only
+            ret = -EIO;
+            goto error_open;
+        }
+
         if (out->compr && !is_compress_ready(out->compr)) {
             ALOGE("%s: failed /w error %s", __func__, compress_get_error(out->compr));
             compress_close(out->compr);
